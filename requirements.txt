@@ -1,0 +1,4 @@
+numpy>=1.24
+scipy>=1.10
+# Optional: much faster prime generation for X > 10000
+# primesieve>=2.3.0
