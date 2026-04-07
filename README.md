@@ -44,7 +44,7 @@ $$\sigma^2_{\mathrm{bulk}}(X,c) = \frac{\|M_X(\sigma)\|^2_F}{N}, \quad \sigma = 
 **Exact identity (Theorem 3.2):**
 $$\|M_X(\sigma)\|^2_F = N\cdot C^X_\sigma(0)^2 + 2\sum_d N_d(X)\cdot C^X_\sigma(d)^2$$
 
-where $N_d(X) = \#\{(i,j): i<j,\; p_j-p_i = d\}$.
+where $N_d(X) = {(i,j): i<j,\; p_j-p_i = d\}$.
 
 **Main theorem:** Under adaptive scaling σ = c ln X,  
 $$\sigma^2_{\mathrm{bulk}}(X,c) = O(1) \quad \text{as } X\to\infty.$$
