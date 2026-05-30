@@ -1,4 +1,6 @@
-numpy>=1.24
-scipy>=1.10
-# Optional: much faster prime generation for X > 10000
-# primesieve>=2.3.0
+numpy>=1.20
+scipy>=1.7
+matplotlib>=3.4
+# primesieve es opcional: acelera la generación de primos para X grande.
+# Si no está instalado, los scripts usan una criba de Eratóstenes interna.
+# primesieve>=2.0

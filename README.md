@@ -1,170 +1,67 @@
-# Oldani–Möbius Matrix: Numerical Verification
+# Verificación numérica del Sistema Oldani–Möbius
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19319085.svg)](https://doi.org/10.5281/zenodo.19319085)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Este repositorio contiene el código que acompaña al paper *"Curvatura gaussiana y la distribución de los gaps de primos: identidades exactas, escalado adaptativo y análisis espectral"* (Pedro Luca Oldani, UCEL, Rosario). Su función es doble. Por un lado, reproduce todos los datos numéricos que aparecen en las Tablas 1 y 2 del paper. Por otro, verifica computacionalmente los resultados centrales del trabajo a precisión de máquina, hasta el nivel que el cómputo en doble precisión permite.
 
-Verification code for the paper:
+La idea de fondo es que los teoremas del paper no son afirmaciones que el lector deba aceptar por confianza, sino predicciones empíricas verificables. Cuando uno enuncia que cierta identidad algebraica es exacta, eso significa que un programa que la chequee debe devolver un error relativo del orden de la precisión de máquina, es decir, alrededor de $10^{-14}$ o menor. Cuando uno enuncia que cierta función es monótona en un intervalo, eso significa que un cálculo en una grilla suficientemente fina debe confirmarlo sin excepciones. Este código convierte cada enunciado del paper en un test concreto y reproducible.
 
-> **Gaussian curvature and the distribution of prime gaps: exact identities, adaptive scaling, and spectral analysis**  
-> Pedro Luca Oldani — Revised version, April 2026  
-> MSC 2020: 11N05 (primary), 11M26, 47B10, 47B35
+## Estructura del repositorio
 
----
+El paquete está organizado en siete archivos Python, cada uno aislando un objeto matemático específico del paper. Los primeros seis archivos son módulos que pueden ejecutarse de forma independiente, cada uno verificando una parte del trabajo; el séptimo es un integrador que los ejecuta todos en secuencia.
 
-## What this code verifies
+El archivo `phi_curvatura.py` implementa los objetos analíticos básicos: el núcleo gaussiano $\varphi_\sigma$ con su segunda derivada $\varphi_\sigma''$, y la curvatura canónica truncada $C_\sigma^X(t)$ que es el ladrillo fundamental del sistema. Una sutileza importante, que llevó tiempo identificar correctamente en versiones tempranas del proyecto, es que $C_\sigma^X$ se construye sumando $-\varphi_\sigma''(t-p)$ sobre todos los primos hasta $X$, no simplemente evaluando $-\varphi_\sigma''$ en una distancia entre dos primos. Esa distinción importa porque las dos cantidades difieren en órdenes de magnitud y producen matrices distintas.
 
-All numerical results in **Section 10** of the paper:
+El archivo `matriz_oldani_mobius.py` construye la matriz $M_X(\sigma)$ propiamente dicha y verifica la identidad algebraica exacta del Teorema 3.2:
+$$\|M_X(\sigma)\|_F^2 = \sum_{d \ge 0} N_d(X) \cdot C_\sigma^X(d)^2.$$
+Esta identidad relaciona dos cantidades que a primera vista parecen no tener nada que ver: la norma de Frobenius de la matriz (suma de cuadrados de entradas) y una suma pesada sobre los gaps entre primos. El test compara ambos lados numéricamente y debe devolver error relativo a nivel de precisión de máquina.
 
-| Section | Result | Code function |
-|---------|--------|---------------|
-| 10.1 / Table 2 | σ²_bulk(X, c) for c = 1, σ = ln X | `table2()` |
-| 10.2 / Table 3 | min(3 + L(c, X)) for c ∈ [0.3, 3.0] | `table3()` |
-| 10.3 / Table 4 | ‖T_X − M̃_∞‖_HS convergence rate | `table4()` |
-| Theorem 3.2 | Exact Frobenius-norm identity (machine precision) | `verify_theorem32()` |
-| Lemma 4.6 | Monotonicity F′(σ) ≥ 0.011 for σ ∈ [4, 50] | `verify_monotonicity()` |
+El archivo `energia_bulk.py` calcula la energía bulk $\sigma_{\mathrm{bulk}}^2(X, c) = \|M_X(\sigma)\|_F^2 / N$ para diversos valores de $X$ y reproduce la Tabla 2. El interés está en confirmar que esta cantidad permanece acotada cuando $X$ crece, como predice el Teorema 4.13.
 
----
+El archivo `monotonia_F.py` es el más sustantivo del paquete. Implementa el argumento asistido por computadora del Teorema 4.11, que demuestra que $F(\sigma) = \sigma^3 |H(\sigma)|$ es estrictamente creciente en el intervalo $[4, 50]$. Para ello calcula $L(\sigma) = 3 + \sigma H'(\sigma)/H(\sigma)$ sobre una grilla uniforme de paso $0.01$ usando primos hasta $300$, verifica que sea positivo en toda la grilla, y confirma la cota de Lipschitz $|L'| \le 0.44$ necesaria para extender la verificación entre puntos de la grilla. Este script reproduce la Tabla 1 del paper.
 
-## Mathematical background
+El archivo `convergencia_HS.py` verifica que la sucesión de matrices $T_X$ converge al operador límite $\widetilde{M}_\infty$ en norma de Hilbert–Schmidt, con la tasa $O(\log\log X / \log^5 X)$ predicha por el Teorema 6.4. La comparación se hace contra el operador continuo cuya norma se obtiene por cuadratura de la integral doble del núcleo.
 
-Given the primes p₁ < p₂ < ⋯ ≤ X, we define:
+El archivo `verificacion_gap_analitico.py` confirma numéricamente la identidad elemental $G(v) = -v\,e^{-v^2/2}$ que es la fuente de la cancelación aritmética del sistema, calcula por cuadratura adaptativa los valores de $I_H$, $I_{Q,\sigma}$ y $K$, y verifica la desigualdad de cierre $|I_{Q,\sigma}| < 3|I_H|$ del Teorema 7.1. Este script es importante porque el Teorema 7.1 está formulado en el paper como una verificación numérica explícita (igual que el Teorema 4.11), así que su demostración depende directamente de que este código corra correctamente.
 
-**Gaussian mollifier second derivative:**
-$$\varphi''_\sigma(t) = \frac{1}{\sigma^3\sqrt{2\pi}}\left(\frac{t^2}{\sigma^2}-1\right)e^{-t^2/(2\sigma^2)}$$
+Finalmente, `verify_oldani_mobius.py` es el script integrador que ejecuta toda la batería en un solo paso. Es la forma recomendada de auditar el trabajo: una sola invocación reproduce las dos tablas del paper y confirma todos los teoremas centrales.
 
-**Truncated canonical curvature:**
-$$C^X_\sigma(t) = -\sum_{p\le X}\varphi''_\sigma(|t|-p)$$
+## Requisitos
 
-**Oldani–Möbius matrix:**
-$$M_X(\sigma)_{ij} = C^X_\sigma(|p_i - p_j|)$$
+El código se apoya en bibliotecas Python estándar de cómputo científico. Los requisitos mínimos son `numpy` y `scipy`. La biblioteca `matplotlib` es opcional y se usa solamente para generar las figuras; si no está instalada, los scripts ejecutan todas las verificaciones numéricas y simplemente omiten la salida gráfica. La biblioteca `primesieve` también es opcional: si está disponible, se usa para acelerar la generación de primos hasta $X$ grande; en su ausencia se utiliza una criba de Eratóstenes interna que funciona perfectamente para los valores de $X$ que el paper considera.
 
-**Bulk energy (Definition 4.1):**
-$$\sigma^2_{\mathrm{bulk}}(X,c) = \frac{\|M_X(\sigma)\|^2_F}{N}, \quad \sigma = c\ln X$$
+Para instalar las dependencias en cualquier entorno Python moderno basta con
 
-**Exact identity (Theorem 3.2):**
-$$\|M_X(\sigma)\|^2_F = N\cdot C^X_\sigma(0)^2 + 2\sum_d N_d(X)\cdot C^X_\sigma(d)^2$$
-
-where $N_d(X) = {(i,j): i<j,\; p_j-p_i = d\}$.
-
-**Main theorem:** Under adaptive scaling σ = c ln X,  
-$$\sigma^2_{\mathrm{bulk}}(X,c) = O(1) \quad \text{as } X\to\infty.$$
-
----
-
-## Installation
-
-```bash
-git clone https://github.com/<user>/oldani-mobius-verification.git
-cd oldani-mobius-verification
+```
 pip install -r requirements.txt
 ```
 
-### Requirements
+## Ejecución
 
-- Python ≥ 3.9
-- numpy ≥ 1.24
-- scipy ≥ 1.10
-
-**Optional** (much faster prime generation for large X):
-```bash
-pip install primesieve
-```
-
-If `primesieve` is not installed the code falls back to a built-in sieve of Eratosthenes.
-
----
-
-## Usage
-
-Run the full verification suite (reproduces all tables in Section 10):
-
-```bash
-python verify_oldani_mobius.py
-```
-
-Expected runtime:
-- Up to X = 10 000: ~2 min
-- Up to X = 100 000: ~20–40 min (depending on hardware)
-
-### Import as a module
-
-```python
-from verify_oldani_mobius import get_primes, sigma_bulk_sq, verify_exact_identity
-
-primes = get_primes(10_000)
-sigma, sb2 = sigma_bulk_sq(10_000, c=1.0)
-print(f"sigma²_bulk = {sb2:.6f}")
-
-rel = verify_exact_identity(primes, sigma)
-print(f"Relative error in Theorem 3.2: {rel:.2e}")
-```
-
----
-
-## Expected output (abbreviated)
+La forma más rápida de auditar el trabajo es ejecutar el script integrador con un valor moderado de `X_max`:
 
 ```
-Theorem 3.2 — Exact Frobenius norm identity verification
-X       N    sigma    rel_diff       status
-   200     46  5.298  < 1e-14       OK (<1e-13)
-   500     95  6.215  < 1e-14       OK (<1e-13)
-  1000    168  6.908  < 1e-14       OK (<1e-13)
-  ...
-
-Table 2 — sigma²_bulk(X, c=1), sigma = ln X
-     X       N    sigma    sigma2_b   sigma2_b*lnX   sigma2_b*ln2X
-   100      25    4.605    0.000192       0.000883          0.004068
-   500      95    6.215    0.000044       0.000271          0.001686
- 1,000     168    6.908    0.000027       0.000190          0.001312
-...
-
-Lemma 4.6 — Monotonicity of F(sigma), X = 2000
-  min F'(sigma): > 0.011   (paper claims >= 0.011)
-  Monotonicity : CONFIRMED
+python verify_oldani_mobius.py 5000
 ```
 
----
+Este comando reproduce las verificaciones de los seis bloques en aproximadamente dos minutos en hardware estándar. El argumento `X_max` controla el tamaño máximo de los primos considerados en los tests más pesados (construcción de matriz, energía bulk, convergencia HS); para verificaciones a mayor profundidad puede pasarse `X_max=100000`, lo cual extiende el tiempo de ejecución a unos veinte o treinta minutos.
 
-## File structure
+Alternativamente, cada script puede ejecutarse de forma independiente para auditar un teorema específico. Por ejemplo, para verificar exclusivamente la identidad algebraica del Teorema 3.2:
 
 ```
-oldani-mobius-verification/
-├── verify_oldani_mobius.py   # main verification script
-├── README.md
-├── requirements.txt
-├── LICENSE
-└── .gitignore
+python matriz_oldani_mobius.py
 ```
 
----
+## Precisión y limitaciones
 
-## Citation
+Todos los cálculos se efectúan en aritmética de doble precisión IEEE 754, que en este problema produce errores relativos del orden de $10^{-14}$ a $10^{-16}$. Las cotas de truncación que se usan en la demostración asistida por computadora del Teorema 4.11 (del orden de $5 \times 10^{-10}$) son confortablemente mayores que la precisión de máquina, así que la verificación de la monotonía es estable.
 
-If you use this code, please cite:
+Para los lectores que quieran sensibilidad mayor a la doble precisión, los scripts pueden adaptarse a la biblioteca `mpmath` (precisión arbitraria) con cambios menores en las funciones de bajo nivel. Esto no es necesario para verificar los teoremas del paper.
 
-```bibtex
-@misc{oldani2026gaussian,
-  author    = {Oldani, Pedro Luca},
-  title     = {Gaussian curvature and the distribution of prime gaps:
-               exact identities, adaptive scaling, and spectral analysis},
-  year      = {2026},
-  month     = {April},
-  note      = {Revised version. Computational data and source code
-               available at \url{https://doi.org/10.5281/zenodo.19319085}},
-  msc       = {11N05, 11M26, 47B10, 47B35}
-}
-```
+## Cómo citar
 
----
+Este código se publica como complemento del paper *Curvatura gaussiana y la distribución de los gaps de primos: identidades exactas, escalado adaptativo y análisis espectral*, de Pedro Luca Oldani (UCEL, Rosario, Argentina). El repositorio está registrado en Zenodo bajo el DOI `10.5281/zenodo.19319085`.
 
-## License
+Si este código resulta útil para investigación, se agradece la cita correspondiente al paper junto con el DOI del repositorio.
 
-MIT — see [LICENSE](LICENSE).
+## Licencia
 
----
-
-## Author
-
-**Pedro Luca Oldani**  
-Food Engineering, UCEL, Rosario, Argentina.  
-This paper was originally written in Spanish and translated into English with the assistance of AI tools.
+El código se publica bajo licencia MIT (ver el archivo `LICENSE`). El paper que acompaña este código tiene sus propios términos de uso académico estándar.
